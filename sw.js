@@ -1,6 +1,6 @@
 /* sw.js — Service worker: aset statis cache-dulu + segarkan di latar; navigasi jaringan-dulu dengan cadangan offline.
    Permintaan ke Google Apps Script (API) TIDAK PERNAH di-cache. Naikkan VERSI setiap rilis frontend. */
-const VERSI = 'pb-1.0.1';
+const VERSI = 'pb-1.0.1b';
 const ASET = ['./', './index.html', './manifest.json', './css/app.css', './img/logo.png', './img/mawapres.png', './icon-192.png', './icon-512.png',
   './js/tema.js', './js/config.js', './js/bersama/Config.js', './js/bersama/Rekap.js', './js/ikon.js', './js/qr.js', './js/berkas.js', './js/inti.js',
   './js/hal-publik.js', './js/hal-mhs.js', './js/hal-staf.js', './js/hal-atur.js', './js/ai-setup.js', './js/app.js'];

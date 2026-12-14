@@ -81,11 +81,14 @@ function modulData_(CC) {
 
   /* ------------------------------ mahasiswa ------------------------------ */
   A('mhs.daftar', { peran: 'SA,AD' }, function (ctx, p) {
-    var q = String(p.q || '').toLowerCase().trim(), fak = String(p.fakultas || ''), hal = Math.max(1, Number(p.hal) || 1), PER = 50;
+    var q = String(p.q || '').toLowerCase().trim(), fak = String(p.fakultas || ''), hal = Math.max(1, Number(p.hal) || 1);
+    var semuaBaris = p.per === 'semua' || p.per === 0 || p.per === '0';
+    var PER = semuaBaris ? 0 : ([10, 20, 50, 100].indexOf(Number(p.per)) > -1 ? Number(p.per) : 50);
     var semua = D.all('Mahasiswa').filter(function (m) { return (!fak || m.fakultas === fak) && (!q || (m.nim + ' ' + m.nama + ' ' + m.email).toLowerCase().indexOf(q) > -1); });
     semua.sort(function (a, b) { return String(b.daftar).localeCompare(String(a.daftar)); });
-    return { total: semua.length, hal: hal, per: PER, aktif: semua.filter(function (m) { return m.status === 'Aktif'; }).length,
-      baris: semua.slice((hal - 1) * PER, hal * PER).map(function (m) { return { nim: m.nim, nama: m.nama, email: m.email, wa: m.wa, fakultas: m.fakultas, prodi: m.prodi, jenjang: m.jenjang, status: m.status, daftar: m.daftar, status_wa: m.status_wa, opt_out: m.opt_out === 'YA' }; }) };
+    var potongan = PER ? semua.slice((hal - 1) * PER, hal * PER) : semua;
+    return { total: semua.length, hal: PER ? hal : 1, per: PER || semua.length || 50, aktif: semua.filter(function (m) { return m.status === 'Aktif'; }).length,
+      baris: potongan.map(function (m) { return { nim: m.nim, nama: m.nama, email: m.email, wa: m.wa, fakultas: m.fakultas, prodi: m.prodi, jenjang: m.jenjang, status: m.status, daftar: m.daftar, status_wa: m.status_wa, opt_out: m.opt_out === 'YA' }; }) };
   });
   A('mhs.simpan', { peran: 'SA,AD', tulis: true }, function (ctx, p) {
     var nim = String(p.nim || '').replace(/\D/g, ''), wa = hp08_(p.wa), d = { nama: CC.rapi(p.nama, 80), email: CC.rapi(p.email, 120).toLowerCase(), wa: wa, fakultas: CC.rapi(p.fakultas, 80), prodi: CC.rapi(p.prodi, 80), jenjang: CC.rapi(p.jenjang, 4) };

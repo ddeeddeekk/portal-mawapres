@@ -5,6 +5,7 @@
  */
 var Rekap = (function () {
   var ROM = ['I', 'II', 'III', 'IV'], BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var BLN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var JENIS = [
     { id: 'regional', label: 'Rekap Regional', kel: 'Rincian per Tingkat' }, { id: 'nasional', label: 'Rekap Nasional', kel: 'Rincian per Tingkat' }, { id: 'internasional', label: 'Rekap Internasional', kel: 'Rincian per Tingkat' },
     { id: 'mandiri', label: 'Rekap Mandiri', kel: 'Lomba Mandiri' }, { id: 'rincian-mandiri', label: 'Rincian Rekap Mandiri', kel: 'Lomba Mandiri' }, { id: 'juara-mandiri', label: 'Rekap Juara Mandiri', kel: 'Lomba Mandiri' },
@@ -15,13 +16,19 @@ var Rekap = (function () {
   function nol(n) { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; }
   function jumlah(a) { return a.reduce(function (s, x) { return s + (Number(x) || 0); }, 0); }
   function tglId(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
-  function tglPanjang(t) { var B = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[3]) + ' ' + B[Number(m[2]) - 1] + ' ' + m[1] : ''; }
+  function tglPanjang(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[3]) + ' ' + BLN_PANJANG[Number(m[2]) - 1] + ' ' + m[1] : ''; }
   function bulat(n, d) { var p = Math.pow(10, d === undefined ? 2 : d); return Math.round((Number(n) || 0) * p) / p; }
 
-  /** Saring unit: { sampai:'yyyy-mm-dd', triwulan:0-4, fakultas:kode } */
+  /** Saring unit: { bulan:0-12, sampai:'yyyy-mm-dd', triwulan:0-4, fakultas:kode } */
   function saring(u, f) {
-    f = f || {}; var I = idx(u.kolom), J = idx(u.kolomDikti), sampai = f.sampai || '', tw = Number(f.triwulan) || 0, fak = f.fakultas || '', blnS = sampai ? Number(sampai.slice(5, 7)) : 12;
-    function lolos(tgl, bln, t, fk) { if (fak && fk !== fak) return false; if (tw && Number(t) !== tw) return false; if (sampai) { if (tgl) return tgl <= sampai; if (bln) return bln <= blnS; } return true; }
+    f = f || {}; var I = idx(u.kolom), J = idx(u.kolomDikti), bulan = Number(f.bulan) || 0, sampai = f.sampai || '', tw = Number(f.triwulan) || 0, fak = f.fakultas || '', blnS = sampai ? Number(sampai.slice(5, 7)) : 12;
+    function lolos(tgl, bln, t, fk) {
+      if (fak && fk !== fak) return false;
+      if (tw && Number(t) !== tw) return false;
+      if (bulan) { var b = Number(bln) || (tgl ? Number(String(tgl).slice(5, 7)) || 0 : 0); if (b !== bulan) return false; }
+      if (sampai) { if (tgl) return tgl <= sampai; if (bln) return bln <= blnS; }
+      return true;
+    }
     return { mandiri: u.mandiri.filter(function (r) { return lolos(r[I.tgl], r[I.bulan], r[I.triwulan], r[I.fakultas]); }),
       dikti: u.dikti.filter(function (r) { return lolos(r[J.tgl], Number(String(r[J.tgl]).slice(5, 7)) || 0, r[J.triwulan], r[J.fakultas]); }), I: I, J: J };
   }
@@ -135,16 +142,17 @@ var Rekap = (function () {
       baris: baris, kaki: [barisJumlah(baris, 1)], rata: ['l'], lebar: [44] };
   }
 
-  /** Susun satu rekap. opsi: { sampai, fakultas, ref:[{kode,nama}] } */
+  /** Susun satu rekap. opsi: { bulan, sampai, fakultas, ref:[{kode,nama}], hari } */
   function susun(id, u, opsi) {
-    opsi = opsi || {}; var s = saring(u, { sampai: opsi.sampai, fakultas: opsi.fakultas }), ref = opsi.ref || [], t, j = JENIS.filter(function (x) { return x.id === id; })[0] || JENIS[0];
+    opsi = opsi || {}; var bln = Number(opsi.bulan) || 0, s = saring(u, { bulan: bln, sampai: opsi.sampai, fakultas: opsi.fakultas }), ref = opsi.ref || [], t, j = JENIS.filter(function (x) { return x.id === id; })[0] || JENIS[0];
     if (id === 'regional') t = rincian(u, s, ref, 'Regional'); else if (id === 'nasional') t = rincian(u, s, ref, 'Nasional'); else if (id === 'internasional') t = rincian(u, s, ref, 'Internasional');
     else if (id === 'mandiri') t = mandiri(u, s, ref); else if (id === 'rincian-mandiri') t = rincianMandiri(u, s, ref); else if (id === 'juara-mandiri') t = juaraMandiri(u, s, ref);
     else if (id === 'dikti') t = dikti(u, s, ref); else if (id === 'rincian-dikti') t = rincianDikti(u, s, ref); else if (id === 'mahasiswa-dikti') t = mahasiswaDikti(u, s, ref); else t = gabungan(u, s, ref);
     var NAMA = { regional: 'REKAP PRESTASI MAHASISWA TINGKAT REGIONAL', nasional: 'REKAP PRESTASI MAHASISWA TINGKAT NASIONAL', internasional: 'REKAP PRESTASI MAHASISWA TINGKAT INTERNASIONAL', mandiri: 'REKAP LOMBA MANDIRI',
       'rincian-mandiri': 'RINCIAN REKAP LOMBA MANDIRI', 'juara-mandiri': 'REKAP JUARA LOMBA MANDIRI', dikti: 'REKAP LOMBA KEMENDIKTISAINTEK', 'rincian-dikti': 'RINCIAN REKAP LOMBA KEMENDIKTISAINTEK',
       'mahasiswa-dikti': 'RINCIAN MAHASISWA LOMBA KEMENDIKTISAINTEK', gabungan: 'REKAP GABUNGAN DATA DUKUNG IKU 3' };
-    t.id = id; t.label = j.label; t.judul = NAMA[id] + ' TAHUN ' + u.tahun; t.sub = 'UNIVERSITAS SRIWIJAYA' + (opsi.sampai ? ' · per ' + tglPanjang(opsi.sampai) : '');
+    var ketPeriode = bln ? ' · Bulan ' + BLN_PANJANG[bln - 1] + ' ' + u.tahun : (opsi.sampai ? ' · per ' + tglPanjang(opsi.sampai) : '');
+    t.id = id; t.label = j.label; t.judul = NAMA[id] + ' TAHUN ' + u.tahun; t.sub = 'UNIVERSITAS SRIWIJAYA' + ketPeriode;
     var p = u.parameter || {}; t.ttd = { kota: p.kota || 'Indralaya', tanggal: tglPanjang(opsi.sampai || opsi.hari || ''), jabatan: p.ttd_jabatan || '', nama: p.ttd_nama || '', nip: p.ttd_nip || '', unit: '' };
     return t;
   }
@@ -195,5 +203,5 @@ var Rekap = (function () {
     });
     return Object.keys(m).map(function (k) { var o = m[k]; o.poin = bulat(o.poin); o.tingkat = Object.keys(o.tingkat); o.bidang = Object.keys(o.bidang); return o; }).sort(function (a, b) { return b.poin - a.poin || b.n - a.n; });
   }
-  return { JENIS: JENIS, susun: susun, keLarik: keLarik, ringkas: ringkas, saring: saring, perMahasiswa: perMahasiswa, tglId: tglId, tglPanjang: tglPanjang, bulat: bulat, ROM: ROM, BLN: BLN };
+  return { JENIS: JENIS, susun: susun, keLarik: keLarik, ringkas: ringkas, saring: saring, perMahasiswa: perMahasiswa, tglId: tglId, tglPanjang: tglPanjang, bulat: bulat, ROM: ROM, BLN: BLN, BLN_PANJANG: BLN_PANJANG };
 })();
